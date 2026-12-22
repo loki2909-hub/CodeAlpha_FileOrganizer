@@ -1,3 +1,10 @@
-# Smart File Organizer Pro uses only the Python Standard Library at runtime.
-# Minimum supported Python version: 3.11 (tested on Python 3.14.6).
-# No third-party runtime packages are required.
+# Runtime dependencies for Smart File Organizer Pro
+# Note: The CLI engine (src/file_organizer/) uses only the Python Standard Library.
+# The packages below power the optional full-stack web application (web_app.py).
+Flask>=3.1.0
+Flask-SQLAlchemy>=3.1.1
+Flask-Login>=0.6.3
+Flask-WTF>=1.2.2
+Flask-Migrate>=4.1.0
+email-validator>=2.2.0
+python-dotenv>=1.0.1

@@ -136,9 +136,7 @@ class DirectoryScanner:
             try:
                 is_link = entry.is_symlink()
                 if is_link and not self.follow_symlinks:
-                    self._logger.debug(
-                        "Skipping symlink entry: %s", redact_home_path(entry_path)
-                    )
+                    self._logger.debug("Skipping symlink entry: %s", redact_home_path(entry_path))
                     # Only report file symlinks as skipped files; ignore symlinked dirs silently
                     if entry.is_dir(follow_symlinks=True):
                         self._logger.debug(

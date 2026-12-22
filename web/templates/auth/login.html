@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}User Sign In — {{ app_name }}{% endblock %}
+{% block layout %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card">
+    <div class="text-center mb-4">
+      <a href="{{ url_for('main.index') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none mb-3">
+        <span class="brand-mark"><i data-lucide="folder-kanban" style="width:20px;height:20px;"></i></span>
+        <span class="fw-bold text-white fs-5">FileOrganizer Pro</span>
+      </a>
+      <h1 class="h4 fw-bold text-white mb-1">Welcome back</h1>
+      <p class="small text-secondary mb-0">Sign in to organize your files safely</p>
+    </div>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.identifier.label(class="form-label") }}
+        {{ form.identifier(class="form-control", placeholder="you@example.com or username", autocomplete="username") }}
+        {% for err in form.identifier.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          {{ form.password.label(class="form-label mb-1") }}
+          <a href="{{ url_for('auth.forgot_password') }}" class="small">Forgot password?</a>
+        </div>
+        {{ form.password(class="form-control", placeholder="Enter your password", autocomplete="current-password") }}
+        {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-check mb-4">
+        {{ form.remember_me(class="form-check-input") }}
+        {{ form.remember_me.label(class="form-check-label small text-secondary") }}
+      </div>
+      <button type="submit" class="btn btn-gradient w-100 py-2">Sign In</button>
+    </form>
+
+    <div class="text-center small text-secondary mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+      Don't have an account? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create one</a>
+      <div class="mt-2">Administrator? <a href="{{ url_for('admin.login') }}" class="text-warning">Admin Portal</a></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

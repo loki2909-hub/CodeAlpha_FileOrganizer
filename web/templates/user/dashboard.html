@@ -1,0 +1,196 @@
+{% extends "components/shell_user.html" %}
+{% from "components/macros.html" import status_badge, render_pagination %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block page_heading %}User Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2">
+    <div class="glass-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Uploaded</span>
+        <span class="kpi-icon kpi-indigo" style="width:34px;height:34px;"><i data-lucide="upload" style="width:16px;height:16px;"></i></span>
+      </div>
+      <div class="kpi-value">{{ stats.total_uploaded }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="glass-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Organized</span>
+        <span class="kpi-icon kpi-emerald" style="width:34px;height:34px;"><i data-lucide="folder-check" style="width:16px;height:16px;"></i></span>
+      </div>
+      <div class="kpi-value">{{ stats.total_organized }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="glass-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">JPG Detected</span>
+        <span class="kpi-icon kpi-sky" style="width:34px;height:34px;"><i data-lucide="image" style="width:16px;height:16px;"></i></span>
+      </div>
+      <div class="kpi-value">{{ stats.total_detected }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="glass-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Successful Jobs</span>
+        <span class="kpi-icon kpi-violet" style="width:34px;height:34px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i></span>
+      </div>
+      <div class="kpi-value">{{ stats.successful_jobs }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="glass-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Failed Ops</span>
+        <span class="kpi-icon kpi-rose" style="width:34px;height:34px;"><i data-lucide="alert-triangle" style="width:16px;height:16px;"></i></span>
+      </div>
+      <div class="kpi-value">{{ stats.failed_operations }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="glass-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="kpi-label">Storage</span>
+        <span class="kpi-icon kpi-amber" style="width:34px;height:34px;"><i data-lucide="hard-drive" style="width:16px;height:16px;"></i></span>
+      </div>
+      <div class="kpi-value" style="font-size:1.3rem;">{{ stats.total_bytes|human_bytes }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h6 fw-semibold text-white mb-0">Organization Activity</h2>
+          <span class="small text-secondary">Last 14 days of processed files</span>
+        </div>
+        <span class="status-badge badge-purple">Live Analytics</span>
+      </div>
+      <div style="height:260px;position:relative;">
+        <canvas id="userActivityChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="glass-card p-4 h-100">
+      <h2 class="h6 fw-semibold text-white mb-3">Recent Activity</h2>
+      {% if recent_activities %}
+        <div class="d-flex flex-column gap-3">
+          {% for item in recent_activities %}
+            <div class="d-flex gap-2 align-items-start">
+              <span class="rounded-circle mt-1 flex-shrink-0" style="width:8px;height:8px;background:#818cf8;"></span>
+              <div class="small lh-sm">
+                <div class="text-white">{{ item.description }}</div>
+                <div class="text-muted" style="font-size:0.74rem;">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <i data-lucide="clock" style="width:28px;height:28px;" class="mb-2 opacity-50"></i>
+          <div class="small">No recent activities yet.</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="glass-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h6 fw-semibold text-white mb-0">Recent Organization Jobs</h2>
+    <form method="GET" class="d-flex gap-2 flex-wrap">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search job ID or ext..." style="width:200px;">
+      <select name="status" class="form-select form-select-sm" style="width:140px;">
+        <option value="">All Status</option>
+        {% for st in ['completed','preview','partial','failed','cancelled','staged'] %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|title }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-glass btn-sm">Filter</button>
+    </form>
+  </div>
+
+  {% if jobs_page.items %}
+    <div class="table-responsive">
+      <table class="table table-dark-glass">
+        <thead>
+          <tr>
+            <th>Job ID</th>
+            <th>Date</th>
+            <th>Detected</th>
+            <th>Moved</th>
+            <th>Failed</th>
+            <th>Data</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs_page.items %}
+            <tr>
+              <td class="font-mono small text-info">{{ job.job_uuid[:8] }}</td>
+              <td class="text-secondary small">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>{{ job.files_detected }}</td>
+              <td class="text-success fw-medium">{{ job.files_moved }}</td>
+              <td class="{% if job.files_failed > 0 %}text-danger{% else %}text-secondary{% endif %}">{{ job.files_failed }}</td>
+              <td class="small">{{ job.total_bytes|human_bytes }}</td>
+              <td>{{ status_badge(job.status) }}</td>
+              <td class="text-end">
+                {% if job.status in ('staged', 'preview') %}
+                  <a href="{{ url_for('organizer.index', job=job.job_uuid) }}" class="btn btn-glass btn-sm">Open</a>
+                {% else %}
+                  <a href="{{ url_for('organizer.job_detail', job_uuid=job.job_uuid) }}" class="btn btn-glass btn-sm">Details</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ render_pagination(jobs_page, 'dashboard.index', {'q': search, 'status': status_filter}) }}
+  {% else %}
+    <div class="empty-state">
+      <i data-lucide="folder-open" style="width:36px;height:36px;" class="mb-2 opacity-50"></i>
+      <h3 class="h6 text-white">No organization jobs yet</h3>
+      <p class="small mb-3">Upload your JPG/JPEG files or a ZIP archive to create your first automated job.</p>
+      <a href="{{ url_for('organizer.index') }}" class="btn btn-gradient btn-sm">Launch File Organizer</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const ctx = document.getElementById("userActivityChart");
+    if (!ctx || !window.Chart) return;
+    const chartData = {{ chart_data|tojson }};
+    new window.Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: chartData.labels,
+        datasets: [
+          { label: "Organized", data: chartData.moved, backgroundColor: "rgba(99, 102, 241, 0.8)", borderRadius: 6 },
+          { label: "Skipped", data: chartData.skipped, backgroundColor: "rgba(56, 189, 248, 0.55)", borderRadius: 6 },
+          { label: "Failed", data: chartData.failed, backgroundColor: "rgba(244, 63, 94, 0.75)", borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#cbd5e1", usePointStyle: true } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.08)" } },
+          y: { beginAtZero: true, ticks: { color: "#94a3b8", precision: 0 }, grid: { color: "rgba(148,163,184,0.08)" } }
+        }
+      }
+    });
+  })();
+</script>
+{% endblock %}

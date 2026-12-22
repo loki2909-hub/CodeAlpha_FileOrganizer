@@ -1,0 +1,96 @@
+{% extends "components/shell_user.html" %}
+{% from "components/macros.html" import status_badge %}
+{% block title %}Job {{ job.job_uuid[:8] }} — {{ app_name }}{% endblock %}
+{% block page_heading %}Job Details • {{ job.job_uuid[:8] }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="font-mono h5 mb-0 text-white">{{ job.job_uuid }}</span>
+      {{ status_badge(job.status) }}
+    </div>
+    <div class="small text-secondary">
+      Created {{ job.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC • Extensions: <code>{{ job.extensions }}</code> • Duration: {{ '%.4f'|format(job.duration) }}s
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if job.output_zip_name %}
+      <a href="{{ url_for('organizer.download_zip', job_uuid=job.job_uuid) }}" class="btn btn-gradient btn-sm">
+        <i data-lucide="archive" style="width:15px;height:15px;" class="me-1"></i>
+        Download ZIP
+      </a>
+    {% endif %}
+    {% for fmt in ['txt','csv','json'] %}
+      {% if job['report_' ~ fmt ~ '_name'] %}
+        <a href="{{ url_for('organizer.download_report', job_uuid=job.job_uuid, fmt=fmt) }}" class="btn btn-glass btn-sm">
+          {{ fmt|upper }} Report
+        </a>
+      {% endif %}
+    {% endfor %}
+    <form method="POST" action="{{ url_for('organizer.delete_job', job_uuid=job.job_uuid) }}"
+          data-confirm="Delete this job and all associated files/reports permanently?" data-confirm-title="Delete Job">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2"><div class="glass-card p-3 text-center"><div class="kpi-value fs-4">{{ job.files_scanned }}</div><div class="kpi-label">Scanned</div></div></div>
+  <div class="col-6 col-md-2"><div class="glass-card p-3 text-center"><div class="kpi-value fs-4 text-info">{{ job.files_detected }}</div><div class="kpi-label">Detected</div></div></div>
+  <div class="col-6 col-md-2"><div class="glass-card p-3 text-center"><div class="kpi-value fs-4 text-success">{{ job.files_moved }}</div><div class="kpi-label">Organized</div></div></div>
+  <div class="col-6 col-md-2"><div class="glass-card p-3 text-center"><div class="kpi-value fs-4 text-warning">{{ job.files_skipped }}</div><div class="kpi-label">Skipped</div></div></div>
+  <div class="col-6 col-md-2"><div class="glass-card p-3 text-center"><div class="kpi-value fs-4 text-danger">{{ job.files_failed }}</div><div class="kpi-label">Failed</div></div></div>
+  <div class="col-6 col-md-2"><div class="glass-card p-3 text-center"><div class="kpi-value fs-4">{{ job.total_bytes|human_bytes }}</div><div class="kpi-label">Data Moved</div></div></div>
+</div>
+
+<div class="glass-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h6 fw-semibold text-white mb-0">File Operations ({{ records|length }})</h2>
+    <form method="GET" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Filter filename...">
+      <select name="status" class="form-select form-select-sm" style="width:140px;">
+        <option value="">All Status</option>
+        {% for st in ['moved','would_move','skipped','failed','uploaded'] %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|replace('_',' ')|title }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-glass btn-sm">Apply</button>
+    </form>
+  </div>
+  {% if records %}
+    <div class="table-responsive">
+      <table class="table table-dark-glass">
+        <thead>
+          <tr>
+            <th>Original File</th>
+            <th>Destination Name</th>
+            <th>Ext</th>
+            <th>Size</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in records %}
+            <tr>
+              <td class="text-white">{{ rec.original_name }}</td>
+              <td class="font-mono small text-info">{{ rec.destination_name or '-' }}</td>
+              <td class="small text-secondary">{{ rec.file_extension }}</td>
+              <td class="small">{{ rec.file_size|human_bytes }}</td>
+              <td>{{ status_badge(rec.status) }}</td>
+              <td class="small text-secondary">
+                {% if rec.renamed_for_duplicate %}<span class="text-warning me-1">[Duplicate Renamed]</span>{% endif %}
+                {{ rec.error_message or '-' }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state py-4">No files match the current filter.</div>
+  {% endif %}
+</div>
+{% endblock %}

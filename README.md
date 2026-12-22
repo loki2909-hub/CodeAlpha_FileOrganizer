@@ -1,37 +1,45 @@
-# Smart File Organizer Pro
+# Smart File Organizer Pro (CLI + Full-Stack Web App)
 
 > **CodeAlpha Python Programming Internship — Task 3: Task Automation with Python Scripts**  
 > **Official Core Requirement:** Move all `.jpg` files from a source folder to a new destination folder.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B%20(Tested%203.14.6)-3776AB?logo=python&logoColor=white)
-![Dependencies](https://img.shields.io/badge/Runtime%20Deps-Stdlib%20Only-success)
-![Tests](https://img.shields.io/badge/Tests-93%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Line%20%7C%20Branch%20Coverage-90.29%25%20%7C%2087.05%25-blue)
+![Flask](https://img.shields.io/badge/Web%20Stack-Flask%203.1%20%2B%20SQLAlchemy%202.1-000000?logo=flask&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-122%20Passed%20(93%20CLI%20%2B%2029%20Web)-brightgreen)
+![Coverage](https://img.shields.io/badge/Line%20%7C%20Branch%20Coverage-87.43%25%20%7C%2071.02%25-blue)
 
-Smart File Organizer Pro is a production-quality, standard-library-only Python CLI automation utility that reliably detects `.jpg` and `.jpeg` image files in a source directory and safely organizes them into a destination directory — complete with dry-run previews, collision-safe duplicate renaming, recursive traversal guards, metadata preservation, rotating file logs, TXT/CSV/JSON audit reports, and comprehensive automated tests.
+**Smart File Organizer Pro** combines:
+1. A **standard-library-only Python CLI automation utility** (`main.py` / `src/file_organizer/`) that safely detects and organizes `.jpg`/`.jpeg` files.
+2. A **full-stack Flask web application** (`web_app.py` / `web/`) with a dark glassmorphic dashboard UI, separate **User Login** and **Admin Login** portals, isolated per-user workspaces, safe drag-and-drop multi-file & ZIP uploads, live dry-run preview, ZIP & TXT/CSV/JSON report downloads, SQLite + Alembic migrations, real Chart.js analytics, and admin audit logging.
 
----
-
-## Features
-
-- **JPG/JPEG Detection (Default):** Matches `.jpg` and `.jpeg` case-insensitively (`.JPG`, `.JPEG`, `.JpG`).
-- **Safe, Non-Destructive Movement:**
-  - Automatically creates the destination directory if missing.
-  - Never overwrites existing files; resolves duplicate filenames intelligently (`sunset_beach_1.jpg`, `sunset_beach_2.jpg`, preserving extension case).
-  - Atomic hard-link + unlink fast path; safe cross-device `O_EXCL` exclusive copy fallback with `shutil.disk_usage()` check, `shutil.copystat()` metadata preservation, byte-size verification, and rollback on failure.
-  - Excludes destination directories nested inside source trees and skips directory symlinks by default to prevent infinite recursion or double-moving.
-- **Execution Modes:** Normal execution, `--dry-run` preview, `--recursive`, `--verbose` (with per-file progress), and `--quiet`.
-- **Optional File Filtering:** Custom `--extensions`, `--min-size`, `--max-size`, `--after`, and `--before` (date/ISO-8601).
-- **Observability & Audit Reports:** Console logging (ANSI color when TTY-supported), rotating file logs (`logs/file_organizer.log`), and **TXT, CSV, and JSON** execution reports in `reports/` with home-directory path redaction (`~`).
-- **Zero Runtime Dependencies:** Uses only the Python Standard Library.
+The web app **reuses the existing CLI `FileOrganizer` engine directly** — zero duplication of file movement logic.
 
 ---
 
-## Technology Stack
+## Key Features
 
-- **Language:** Python 3.11+ (built and tested on **Python 3.14.6**)
-- **Standard Library:** `pathlib`, `os`, `shutil`, `argparse`, `logging` (`RotatingFileHandler`), `dataclasses`, `enum`, `datetime`, `csv`, `json`, `re`, `time`
-- **Dev / QA Tools:** `pytest`, `pytest-cov`, `ruff`, `mypy` (strict mode)
+### CLI Engine (Stdlib Only)
+- Case-insensitive `.jpg`/`.jpeg` detection (+ optional `--extensions`)
+- Atomic hard-link move + cross-device `O_EXCL` copy fallback, disk-space check, metadata preservation, and rollback
+- Collision-safe duplicate renaming (`sunset_beach_1.jpg`) — never overwrites
+- Dry-run preview, recursive scanning (excludes nested destination trees), symlink/cycle protection
+- Size & date filters (`--min-size`, `--max-size`, `--after`, `--before`)
+- Rotating logs (`logs/file_organizer.log`) and TXT/CSV/JSON reports with `~` home-path redaction
+
+### Full-Stack Web Application
+- **Dual Portals (Strict Role Separation):**
+  - User Portal (`/auth/register`, `/auth/login`, `/dashboard`, `/organizer`, `/profile`)
+  - Admin Portal (`/admin/login`, `/admin/dashboard`, `/admin/users`, `/admin/jobs`, `/admin/audit-logs`, `/admin/settings`)
+- **Security Hardening:**
+  - `Flask-WTF` CSRF protection globally (forms + AJAX `X-CSRFToken`)
+  - `Werkzeug` scrypt password hashing + per-account lockout after 5 failed attempts
+  - Single-use SHA-256-hashed password reset tokens
+  - Server-side `@user_required` and `@admin_required` authorization + cross-user isolation (`403`)
+  - Zero server path exposure — isolated per-user/per-job workspaces under `instance/workspaces/`
+  - Safe ZIP extraction (blocks `..` / backslash traversal, symlinks, encrypted/nested ZIPs, and compression-ratio ZIP bombs)
+  - Security headers (`CSP`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`)
+  - Custom error pages (`400`, `401`, `403`, `404`, `413`, `500`) with zero stack-trace leakage
+- **Premium Dark UI:** Deep obsidian/navy glassmorphic theme, responsive sidebar (Bootstrap 5 + Lucide icons), Chart.js analytics, drag-and-drop multi-file uploader with live progress bar, confirmation modals, and toast notifications.
 
 ---
 
@@ -39,184 +47,150 @@ Smart File Organizer Pro is a production-quality, standard-library-only Python C
 
 ```text
 CodeAlpha_FileOrganizer/
-├── src/
-│   └── file_organizer/
-│       ├── __init__.py       # Public package exports
-│       ├── __main__.py       # Supports `python -m file_organizer`
-│       ├── cli.py            # Argparse CLI, banner, progress & exit codes
-│       ├── config.py         # Dataclasses, defaults, parsers & path redaction
-│       ├── exceptions.py     # Custom exception hierarchy with exit codes
-│       ├── filters.py        # Extension, size, and modification-date filters
-│       ├── logger.py         # Console + rotating file logger
-│       ├── mover.py          # Collision-safe atomic move & rollback engine
-│       ├── organizer.py      # Context-managed workflow orchestrator
-│       ├── reporter.py       # Summary formatter & TXT/CSV/JSON writers
-│       └── scanner.py        # Safe os.scandir traversal & symlink/cycle guards
+├── src/file_organizer/          # Existing stdlib-only CLI engine (preserved intact)
+│   ├── cli.py, config.py, exceptions.py, filters.py
+│   ├── logger.py, mover.py, organizer.py, reporter.py, scanner.py
+│   └── __init__.py, __main__.py
+├── web/                         # Full-stack Flask web application
+│   ├── __init__.py              # Application factory, error handlers, headers, CLI cmds
+│   ├── config.py                # Env-driven Dev/Prod/Testing configs
+│   ├── extensions.py            # SQLAlchemy, LoginManager, CSRF, Migrate + SQLite FKs
+│   ├── decorators.py            # @user_required, @admin_required
+│   ├── forms.py                 # WTForms with CSRF & validation
+│   ├── models/                  # SQLAlchemy 2.x ORM models (users, jobs, files, audits, settings)
+│   ├── routes/                  # main, auth, dashboard, organizer, profile, admin blueprints
+│   ├── services/                # auth, upload, organization (CLI bridge), report, analytics, settings
+│   ├── templates/               # base, landing, auth, user, admin, components, errors
+│   └── static/                  # css/app.css, js/app.js
+├── migrations/                  # Alembic / Flask-Migrate schema revisions
 ├── tests/
-│   ├── conftest.py           # Shared fixtures (minimal valid JFIF generator)
-│   ├── unit/                 # Config, filters, scanner, mover, logger, reporter
-│   └── integration/          # End-to-end organizer & CLI tests
-├── sample_data/
-│   ├── input/                # Mixed JPG/JPEG, uppercase, spaces, Unicode, nested & non-JPG files
-│   └── expected_output/      # Expected default (non-recursive) output files
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── PROJECT_REPORT.md
-│   ├── TESTING_REPORT.md
-│   ├── USER_GUIDE.md
-│   └── INTERNSHIP_DELIVERABLES.md
-├── logs/
-│   └── .gitkeep
-├── reports/
-│   └── .gitkeep
-├── .gitignore
-├── main.py
+│   ├── conftest.py
+│   ├── unit/                    # CLI unit tests (preserved)
+│   ├── integration/             # CLI integration tests (preserved)
+│   └── web/                     # Auth, dashboard, organizer, admin & security tests
+├── sample_data/                 # input/ (11 files) & expected_output/ (5 files)
+├── docs/                        # ARCHITECTURE, PROJECT_REPORT, TESTING_REPORT, USER_GUIDE, INTERNSHIP_DELIVERABLES
+├── logs/.gitkeep
+├── reports/.gitkeep
+├── main.py                      # CLI entry point (`python main.py --help`)
+├── web_app.py                   # Web server entry point (`python web_app.py`)
 ├── pyproject.toml
 ├── requirements.txt
 ├── requirements-dev.txt
-└── README.md
+└── .gitignore
 ```
 
 ---
 
-## Installation & Virtual Environment Setup
+## Windows 11 Setup & Installation
 
 ```powershell
-# 1. Clone the repository
-git clone https://github.com/loki2909-hub/CodeAlpha_FileOrganizer.git
-cd CodeAlpha_FileOrganizer
+# 1. Navigate to the project
+cd D:\CodeAlpha\CodeAlpha_FileOrganizer
 
-# 2. Create and activate a virtual environment
+# 2. Create and activate virtual environment
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 3. Runtime requires zero third-party packages!
-#    Optional: install dev/testing tools
+# 3. Install dependencies (dev includes pytest, ruff, mypy, plus web deps)
 pip install -r requirements-dev.txt
 pip install --no-deps -e .
 ```
 
----
+### Environment Variables (Optional)
 
-## Usage & CLI Examples
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SECRET_KEY` | Random key persisted to `instance/.secret_key` | Flask session/CSRF signing key |
+| `DATABASE_URL` | `sqlite:///instance/file_organizer.db` | SQLAlchemy database URI |
+| `FLASK_HOST` | `127.0.0.1` | Bind address |
+| `FLASK_PORT` | `5000` | Port (change if 5000 is occupied locally) |
+| `FLASK_DEBUG` | `true` | Debug mode (`false` in production) |
+| `SESSION_COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
+| `SKIP_AUTO_CREATE_DB` | *(unset)* | Set `1` when running `flask db upgrade` on clean DBs |
+| `ALLOW_DEV_RESET_PREVIEW` | `false` | Local-only reset-link preview when SMTP is unset |
+| `MAIL_SERVER` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` | *(unset)* | Optional SMTP for password reset emails |
+| `ADMIN_FULL_NAME` / `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *(unset)* | Non-interactive admin creation |
+
+### Database Initialization & Migrations
 
 ```powershell
-# Display help and all options
+# Clean database using Alembic migrations (recommended)
+$env:SKIP_AUTO_CREATE_DB = "1"
+flask --app web_app db upgrade
+Remove-Item Env:SKIP_AUTO_CREATE_DB
+flask --app web_app init-db
+```
+
+### Create the First Admin Account (Never Hardcoded)
+
+```powershell
+# Interactive (prompts securely with hidden password input)
+flask --app web_app create-admin
+
+# Or via environment variables
+$env:ADMIN_FULL_NAME = "Site Administrator"
+$env:ADMIN_USERNAME = "admin"
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_PASSWORD = "<strong-password-min-10-chars>"
+flask --app web_app create-admin
+```
+
+---
+
+## Running Locally
+
+### Start the Full-Stack Website
+```powershell
+python web_app.py
+```
+Open **`http://127.0.0.1:5000`** in your browser *(note: running locally only, not publicly deployed)*. If port `5000` is used by another local app, set `$env:FLASK_PORT = "5001"` before starting.
+
+### Run the Existing CLI Independently
+```powershell
 python main.py --help
-
-# Official CodeAlpha task: move .jpg/.jpeg files to a new destination folder
-python main.py --source "sample_data/input" --destination "sample_data/output"
-
-# Safe preview without creating folders or modifying any files
 python main.py --source "sample_data/input" --destination "sample_data/output" --dry-run
-
-# Recursive scan with duplicate filename protection
-python main.py --source "photos" --destination "organized" --recursive
-
-# Verbose mode with per-file progress and debug logs
+python main.py --source "sample_data/input" --destination "sample_data/output"
 python main.py --source "photos" --destination "organized" --recursive --verbose
-
-# Filter by file size and modification date
-python main.py --source "photos" --destination "recent_hd" --recursive --min-size 100KB --max-size 10MB --after 2026-01-01
-
-# Custom extensions
-python main.py --source "assets" --destination "png_assets" --extensions .png .webp
-
-# Run as installed module
-python -m file_organizer --source "input" --destination "output"
 ```
 
-### Dry-Run Explanation
-
-`--dry-run` executes the full scan, filter evaluation, and duplicate-name reservation logic in memory **without**:
-- creating the destination directory,
-- moving, copying, renaming, or deleting any files.
-
-It prints the exact destination filenames (including `_1`, `_2` renames for duplicates) that a real execution would produce.
-
----
-
-## Sample Execution Output
-
-Actual output from running the recursive demo against a copy of `sample_data/input`:
-
-```text
-+--------------------------------------------------------------+
-|          Smart File Organizer Pro  v1.0.0                  |
-|      Safe, Automated JPG/JPEG File Organization Utility      |
-+--------------------------------------------------------------+
-
-INFO    | Starting EXECUTE scan | source=~/AppData/Local/Temp/codealpha_fo_demo/input_recursive | destination=~/AppData/Local/Temp/codealpha_fo_demo/output_recursive | recursive=True | extensions=.jpg, .jpeg
-INFO    | Moved café_morning.jpg -> café_morning.jpg (3.04 KB)
-INFO    | Moved city skyline.jpeg -> city skyline.jpeg (5.04 KB)
-INFO    | Moved mountain_peak.JPG -> mountain_peak.JPG (12.04 KB)
-INFO    | Moved portrait_photo.JPEG -> portrait_photo.JPEG (8.05 KB)
-INFO    | Moved sunset_beach.jpg -> sunset_beach.jpg (2.04 KB)
-INFO    | Moved forest_trail.jpg -> forest_trail.jpg (6.04 KB)
-INFO    | Moved sunset_beach.jpg -> sunset_beach_1.jpg (4.06 KB) (renamed to avoid overwrite)
-
-================================================================
-Smart File Organizer Pro v1.0.0 - Execution Summary
-================================================================
-Timestamp          : 2026-12-21T13:47:48
-Mode               : EXECUTE
-Recursive          : Yes
-Extensions         : .jpg, .jpeg
-Source             : ~/AppData/Local/Temp/codealpha_fo_demo/input_recursive
-Destination        : ~/AppData/Local/Temp/codealpha_fo_demo/output_recursive
-----------------------------------------------------------------
-Total Scanned      : 11
-Matching Detected  : 7
-Successfully Moved : 7
-Skipped Files      : 4 (unrelated: 4, filtered: 0, symlinks: 0)
-Duplicate Conflicts: 1
-Failed Operations  : 0
-Total Data Moved   : 40.32 KB
-Execution Duration : 0.1024s
-================================================================
+### Clean Up Expired Temporary Job Workspaces
+```powershell
+flask --app web_app cleanup-jobs
 ```
 
 ---
 
-## Testing & Verification
+## Testing & Quality Results
 
 ```powershell
-# Run full unit + integration suite with branch coverage
-pytest -v --cov=file_organizer --cov-branch --cov-report=term-missing
-
-# Lint, strict type check, and bytecode compilation
-ruff check src tests main.py
-mypy src/file_organizer main.py
-python -m compileall -q src tests main.py
+pytest tests/unit tests/integration -q          # Existing CLI suite
+pytest tests/web -q                             # Flask web + security suite
+pytest -q --cov=src/file_organizer --cov=web --cov-branch --cov-report=term-missing
+ruff check src web tests main.py web_app.py
+mypy src/file_organizer web main.py web_app.py
+python -m compileall -q src web tests main.py web_app.py
 ```
 
-Latest verified results (Python 3.14.6 on Windows):
-- **Tests:** `93 passed, 0 failed` (`3.21s`)
-- **Line coverage:** `90.29%` (`800 / 886` statements)
-- **Branch coverage:** `87.05%` (`195 / 224` branches)
-- **Combined (`coverage.py`):** `89.64%`
-- **Ruff:** `All checks passed`
-- **Mypy (strict):** `Success: no issues found in 12 source files`
-
-See [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) for the full breakdown.
-
----
-
-## Limitations
-
-- Single-threaded sequential scanning and moving (more than sufficient for local desktop libraries, though huge network shares could benefit from parallel I/O).
-- Hard-link atomic moves preserve full metadata on the same volume; cross-volume moves fall back to `O_EXCL` streaming copy + `shutil.copystat()`, which may not preserve OS-specific extended attributes/ACLs on every filesystem.
-- No undo/rollback manifest command yet (reports contain full source/destination paths for manual restoration).
-
-## Future Improvements
-
-- Optional `--undo <report.json>` command to reverse a previous move batch.
-- Content-hash (`SHA-256`) deduplication mode alongside filename collision handling.
-- Date-based subfolder organization (`YYYY/MM/`) option while keeping flat JPG moves as default.
-- Watch mode (`watchdog` or polling) for automatic real-time folder organization.
-- Packaging as a standalone executable for non-technical users.
+Latest verified results (Python 3.14.6, Windows):
+- **CLI Suite:** `93 passed, 0 failed` (`2.98s`) — **90.29% line / 87.05% branch**
+- **Web & Security Suite:** `29 passed, 0 failed` (`49.32s`) — **85.90% line / 62.13% branch**
+- **Combined Suite:** **`122 passed, 0 failed`** (`55.85s`) — **87.43% line / 71.02% branch / 84.19% combined**
+- **Ruff (format + lint):** `All checks passed` (`51 files formatted, 0 errors`)
+- **Mypy (strict):** `Success: no issues found in 36 source files`
+- **Bytecode Compilation:** `PASS (exit 0)`
+- **Live HTTP E2E Smoke Check (`127.0.0.1:5001`):** Verified landing, registration, login, nested ZIP upload, dry-run with filter persistence, recursive execution + duplicate rename (`sunset_beach_1.jpg`), ZIP/TXT/CSV/JSON content accuracy, profile update, logout, and all Admin Portal routes (`200 OK`).
+- **Automated Chrome Browser QA:** **Not performed** — Chrome DevTools could not connect (`DevToolsActivePort` not found). Enable `chrome://inspect/#remote-debugging` in Chrome to run visual browser automation.
 
 ---
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — CLI + Web architecture, DB schema & security design
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — Full CLI & web walkthrough
+- [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) — Detailed test, coverage, migration & HTTP verification report
+- [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) — CodeAlpha submission report
+- [docs/INTERNSHIP_DELIVERABLES.md](docs/INTERNSHIP_DELIVERABLES.md) — Demo video script, LinkedIn draft, checklists & 25+ viva Q&As
 
 ## License
 

@@ -1,0 +1,217 @@
+{% extends "components/shell_user.html" %}
+{% from "components/macros.html" import status_badge %}
+{% block title %}File Organizer — {{ app_name }}{% endblock %}
+{% block page_heading %}File Organizer Studio{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {# Left Column: Upload & Staged Workspace #}
+  <div class="col-lg-6">
+    <div class="glass-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h6 fw-semibold text-white mb-0">1. Upload Files or ZIP Archive</h2>
+          <span class="small text-secondary">Isolated per-user workspace • Max {{ settings.max_file_size_mb }} MB/file • Up to {{ settings.max_files_per_job }} files</span>
+        </div>
+        {% if active_job %}
+          <span class="status-badge badge-info font-mono">{{ active_job.job_uuid[:8] }}</span>
+        {% endif %}
+      </div>
+
+      <div id="uploadDropzone"
+           class="dropzone mb-3"
+           data-upload-url="{{ url_for('organizer.upload') }}"
+           data-max-file-bytes="{{ settings.max_file_size_bytes }}"
+           data-max-files="{{ settings.max_files_per_job }}">
+        <input type="file" id="fileInput" multiple class="d-none" accept="{{ settings.allowed_extensions|sort|join(',') }}">
+        <div class="dropzone-icon"><i data-lucide="upload-cloud" style="width:28px;height:28px;"></i></div>
+        <div class="fw-semibold text-white mb-1">Drag &amp; drop files here, or click to browse</div>
+        <div class="small text-secondary">Supports JPG, JPEG, mixed assets, and safe ZIP archives (nested folder mode)</div>
+        <div class="small text-muted mt-2">Allowed: {{ settings.allowed_extensions_str }}</div>
+      </div>
+
+      <div id="selectedFilesList" class="d-none mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-semibold text-white" id="selectedCountBadge">0 files</span>
+          <button type="button" class="btn btn-sm btn-link text-secondary p-0" id="clearFilesBtn">Clear uploaded selection</button>
+        </div>
+        <div id="selectedFilesItems" style="max-height:190px;overflow-y:auto;"></div>
+      </div>
+
+      <div id="uploadProgressWrap" class="d-none mb-3">
+        <div class="small text-info mb-1" id="uploadProgressText">Uploading...</div>
+        <div class="progress" style="height:8px;background:rgba(15,23,42,0.9);">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" id="uploadProgressBar" style="width:0%;background:var(--gradient-brand);"></div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" id="uploadSubmitBtn" class="btn btn-gradient flex-grow-1" disabled>
+          <i data-lucide="cloud-upload" style="width:16px;height:16px;" class="me-1"></i>
+          Upload to Secure Workspace
+        </button>
+      </div>
+
+      {% if active_job %}
+        <div class="mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold text-white">Staged Workspace Files ({{ active_job.files_uploaded }})</span>
+            {{ status_badge(active_job.status) }}
+          </div>
+          <div class="small text-secondary mb-2">Total size: {{ active_job.total_bytes|human_bytes }}</div>
+          <form method="POST" action="{{ url_for('organizer.cancel', job_uuid=active_job.job_uuid) }}"
+                data-confirm="Cancel this job and delete its staged files?" data-confirm-title="Cancel Organization Job">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-glass btn-sm text-danger">
+              <i data-lucide="x-circle" style="width:14px;height:14px;" class="me-1"></i>
+              Cancel Operation &amp; Clear Workspace
+            </button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Right Column: Engine Options #}
+  <div class="col-lg-6">
+    <div class="glass-card p-4 h-100">
+      <h2 class="h6 fw-semibold text-white mb-1">2. Organization Settings</h2>
+      <p class="small text-secondary mb-3">Powered directly by the existing Smart File Organizer Pro Python engine.</p>
+
+      {% if active_job %}
+        <form method="POST" action="{{ url_for('organizer.run_job', job_uuid=active_job.job_uuid) }}" data-loading="Running Smart File Organizer Pro engine...">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label">Target Extensions</label>
+            <input type="text" name="extensions" class="form-control font-mono" value="{{ active_job.extensions or '.jpg,.jpeg' }}" placeholder=".jpg,.jpeg">
+            <div class="form-text text-muted small">Default: <code>.jpg,.jpeg</code> (case-insensitive)</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label">Min File Size</label>
+              <input type="text" name="min_size" class="form-control" value="{{ active_job.min_size if active_job.min_size is not none else '' }}" placeholder="e.g. 10KB">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Max File Size</label>
+              <input type="text" name="max_size" class="form-control" value="{{ active_job.max_size if active_job.max_size is not none else '' }}" placeholder="e.g. 10MB">
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label">Modified After</label>
+              <input type="date" name="after" class="form-control" value="{{ active_job.modified_after or '' }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Modified Before</label>
+              <input type="date" name="before" class="form-control" value="{{ active_job.modified_before or '' }}">
+            </div>
+          </div>
+          <div class="d-flex flex-column gap-2 mb-4 p-3 rounded-3" style="background:rgba(10,16,30,0.55);border:1px solid var(--border-subtle);">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="recursive" id="optRecursive" {% if active_job.recursive %}checked{% endif %}>
+              <label class="form-check-label small" for="optRecursive">Recursive scanning (for uploaded ZIP folder trees)</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="verbose" id="optVerbose" {% if active_job.verbose %}checked{% endif %}>
+              <label class="form-check-label small" for="optVerbose">Verbose engine logging</label>
+            </div>
+            <div class="small text-success mt-1">
+              <i data-lucide="shield-check" style="width:14px;height:14px;" class="me-1"></i>
+              Duplicate filename protection is always enabled (never overwrites).
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" name="action" value="preview" class="btn btn-glass flex-grow-1">
+              <i data-lucide="eye" style="width:16px;height:16px;" class="me-1"></i>
+              Preview Organization
+            </button>
+            <button type="submit" name="action" value="execute" class="btn btn-gradient flex-grow-1">
+              <i data-lucide="play" style="width:16px;height:16px;" class="me-1"></i>
+              Start Organizing
+            </button>
+          </div>
+        </form>
+      {% else %}
+        <div class="empty-state py-5">
+          <i data-lucide="sliders" style="width:36px;height:36px;" class="mb-2 opacity-50"></i>
+          <h3 class="h6 text-white">Upload files first to unlock settings</h3>
+          <p class="small mb-0">Once uploaded into your private workspace, you can preview dry-runs, configure filters, and execute organization.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# Preview / Results Section #}
+{% if active_job and active_job.status in ('preview', 'completed', 'partial', 'failed') %}
+  <div class="glass-card p-4 mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <div>
+        <h2 class="h6 fw-semibold text-white mb-0">
+          {% if active_job.status == 'preview' %}Dry-Run Preview Results{% else %}Execution Results{% endif %}
+        </h2>
+        <span class="small text-secondary">Duration: {{ '%.4f'|format(active_job.duration) }}s • Duplicates renamed: {{ active_job.duplicate_conflicts }}</span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        {% if active_job.output_zip_name %}
+          <a href="{{ url_for('organizer.download_zip', job_uuid=active_job.job_uuid) }}" class="btn btn-gradient btn-sm">
+            <i data-lucide="download" style="width:15px;height:15px;" class="me-1"></i>
+            Download Organized Files
+          </a>
+        {% endif %}
+        {% for fmt in ['txt','csv','json'] %}
+          {% if active_job['report_' ~ fmt ~ '_name'] %}
+            <a href="{{ url_for('organizer.download_report', job_uuid=active_job.job_uuid, fmt=fmt) }}" class="btn btn-glass btn-sm">
+              Download {{ fmt|upper }}
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4 text-center">
+      <div class="col-6 col-md-2"><div class="p-2 rounded bg-dark bg-opacity-50"><div class="fw-bold text-white fs-5">{{ active_job.files_scanned }}</div><div class="small text-secondary">Scanned</div></div></div>
+      <div class="col-6 col-md-2"><div class="p-2 rounded bg-dark bg-opacity-50"><div class="fw-bold text-info fs-5">{{ active_job.files_detected }}</div><div class="small text-secondary">Matching</div></div></div>
+      <div class="col-6 col-md-2"><div class="p-2 rounded bg-dark bg-opacity-50"><div class="fw-bold text-success fs-5">{{ active_job.files_moved }}</div><div class="small text-secondary">{% if active_job.status == 'preview' %}Would Move{% else %}Organized{% endif %}</div></div></div>
+      <div class="col-6 col-md-2"><div class="p-2 rounded bg-dark bg-opacity-50"><div class="fw-bold text-warning fs-5">{{ active_job.files_skipped }}</div><div class="small text-secondary">Skipped</div></div></div>
+      <div class="col-6 col-md-2"><div class="p-2 rounded bg-dark bg-opacity-50"><div class="fw-bold text-danger fs-5">{{ active_job.files_failed }}</div><div class="small text-secondary">Failed</div></div></div>
+      <div class="col-6 col-md-2"><div class="p-2 rounded bg-dark bg-opacity-50"><div class="fw-bold text-white fs-5">{{ active_job.total_bytes|human_bytes }}</div><div class="small text-secondary">Data</div></div></div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-dark-glass">
+        <thead>
+          <tr>
+            <th>Original File</th>
+            <th>Destination Name</th>
+            <th>Ext</th>
+            <th>Size</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in active_records %}
+            <tr>
+              <td class="text-white">
+                <div>{{ rec.original_name }}</div>
+                {% if rec.stored_name and rec.stored_name != rec.original_name %}
+                  <div class="font-mono text-muted" style="font-size:0.72rem;">{{ rec.stored_name }}</div>
+                {% endif %}
+              </td>
+              <td class="font-mono small text-info">{{ rec.destination_name or '-' }}</td>
+              <td class="small text-secondary">{{ rec.file_extension }}</td>
+              <td class="small">{{ rec.file_size|human_bytes }}</td>
+              <td>{{ status_badge(rec.status) }}</td>
+              <td class="small text-secondary">
+                {% if rec.renamed_for_duplicate %}<span class="text-warning me-1">[Renamed]</span>{% endif %}
+                {{ rec.error_message or '-' }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "components/shell_admin.html" %}
+{% from "components/macros.html" import status_badge, render_pagination %}
+{% block title %}Jobs Monitor — Admin{% endblock %}
+{% block page_heading %}Organization Jobs Monitor{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h6 fw-semibold text-white mb-0">All Jobs ({{ jobs_page.total }})</h2>
+    <form method="GET" class="d-flex gap-2 flex-wrap">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Job ID, username, email...">
+      <select name="status" class="form-select form-select-sm" style="width:140px;">
+        <option value="">All Status</option>
+        {% for st in ['completed','preview','partial','failed','cancelled','staged'] %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|title }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-glass btn-sm">Filter</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark-glass">
+      <thead><tr><th>Job ID</th><th>User</th><th>Detected</th><th>Moved</th><th>Failed</th><th>Data</th><th>Status</th><th>Date</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for job in jobs_page.items %}
+          <tr>
+            <td class="font-mono small text-info">{{ job.job_uuid[:8] }}</td>
+            <td class="small">@{{ job.user.username }}</td>
+            <td>{{ job.files_detected }}</td>
+            <td class="text-success">{{ job.files_moved }}</td>
+            <td class="{% if job.files_failed > 0 %}text-danger{% endif %}">{{ job.files_failed }}</td>
+            <td class="small">{{ job.total_bytes|human_bytes }}</td>
+            <td>{{ status_badge(job.status) }}</td>
+            <td class="small text-secondary">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="text-end"><a href="{{ url_for('admin.job_detail', job_uuid=job.job_uuid) }}" class="btn btn-glass btn-sm">Inspect</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(jobs_page, 'admin.jobs', {'q': search, 'status': status_filter}) }}
+</div>
+{% endblock %}

@@ -1,46 +1,42 @@
-# Project Report — Smart File Organizer Pro
+# Project Report — Smart File Organizer Pro (v2.0)
 
-## 1. Project Metadata
+## 1. Project Summary
 
 | Field | Details |
 | --- | --- |
 | Project Name | Smart File Organizer Pro |
-| Internship Program | CodeAlpha — Python Programming Internship |
-| Task | Task 3 — Task Automation with Python Scripts |
-| Official Requirement | Move all `.jpg` files from a source folder to a new destination folder |
+| Internship | CodeAlpha — Python Programming Internship |
+| Assignment | Task 3 — Task Automation with Python Scripts |
+| Core Requirement | Move all `.jpg` files from a source folder to a new destination folder |
 | Repository | `https://github.com/loki2909-hub/CodeAlpha_FileOrganizer` |
-| Python Version | 3.14.6 (compatible with Python 3.11+) |
-| Runtime Dependencies | Python Standard Library only (zero external packages) |
+| Python Version | `3.14.6` (compatible with Python 3.11+) |
+| Runtime Modes | Standalone CLI (`main.py`) + Full-Stack Flask Web App (`web_app.py`) |
 
-## 2. Problem Statement
+## 2. Evolution & Scope
 
-Manually locating and moving image files (`.jpg`/`.jpeg`) out of cluttered download or project folders is repetitive, error-prone, and risks accidentally overwriting duplicate filenames or misplacing unrelated documents. Smart File Organizer Pro automates this task reliably via a safe, auditable, scriptable command-line utility.
+- **Phase 1 (CLI Automation Engine):** Delivered a modular, stdlib-only Python CLI fulfilling Task 3 with dry-run previews, duplicate filename renaming, recursive scanning guards, size/date filters, rotating logs, TXT/CSV/JSON reports, and 93 passing tests.
+- **Phase 2 (Full-Stack Web Platform Upgrade):** Upgraded the same repository with a Flask + SQLAlchemy 2.x + Alembic web platform featuring separate User and Admin portals, isolated per-user upload workspaces, safe ZIP archive extraction, live drag-and-drop progress uploads, Chart.js analytics, dynamic system settings, immutable admin audit logs, custom error pages, and comprehensive security hardening — **reusing the exact CLI `FileOrganizer` engine without duplicating move logic**.
 
-## 3. Objectives Achieved
+## 3. Verification Highlights
 
-1. **Core Automation:** Detects `.jpg` and `.jpeg` files case-insensitively and moves them safely into an auto-created destination folder while leaving unrelated files untouched.
-2. **Data Safety:** Prevents overwriting through unique filename generation (`_1`, `_2`, ...), atomic hard-link moves with `O_EXCL` cross-device fallback, disk-space checks, byte-size verification, and rollback on failure.
-3. **Recursion & Path Protections:** Blocks identical source/destination paths, automatically skips destination trees nested inside source directories, avoids following directory symlinks recursively by default, and guards against cycles.
-4. **Execution Flexibility:** Supports normal execution, dry-run previews, recursive scanning, verbose progress output, quiet mode, and optional filtering by extension, file size, and modification date.
-5. **Auditability:** Produces console logs (optional ANSI color), rotating file logs, and structured TXT/CSV/JSON reports with user-home path redaction (`~`).
-6. **Engineering Quality:** Modular package layout, frozen dataclasses, custom exception hierarchy with mapped CLI exit codes, strict `mypy` type checking, `ruff` linting, and 93 automated unit/integration tests.
+| Check | Actual Verified Result |
+| --- | --- |
+| Existing CLI tests (`tests/unit`, `tests/integration`) | **93 passed, 0 failed** (`2.98s`) |
+| Web & security tests (`tests/web`) | **29 passed, 0 failed** (`49.32s`) |
+| Combined pytest suite | **122 passed, 0 failed** (`55.85s`) |
+| Line coverage (overall / CLI / web) | **87.43%** (`2232/2553`) / **90.29%** / **85.90%** |
+| Branch coverage (overall / CLI / web) | **71.02%** (`446/628`) / **87.05%** / **62.13%** |
+| Ruff format + lint | **All checks passed** (`51 files formatted, 0 errors`) |
+| Mypy strict mode | **Success: no issues found in 36 source files** |
+| Bytecode compilation (`compileall`) | **PASS (exit 0)** |
+| Clean Alembic DB migration (`SKIP_AUTO_CREATE_DB=1`) | **PASS (upgrade repeatable, 7 tables + indexes + FKs verified)** |
+| Live HTTP E2E smoke test (`127.0.0.1:5001`) | **PASS (landing, register, login, upload, dry-run, execute, ZIP+TXT/CSV/JSON, profile, logout, admin portal)** |
+| Automated Chrome Browser UI verification | **Not performed** (Chrome remote debugging unavailable) |
 
-## 4. Technical Architecture Summary
+## 4. Security Summary
 
-The package lives under `src/file_organizer/` and separates concerns into 11 cohesive modules (`config`, `exceptions`, `filters`, `scanner`, `mover`, `logger`, `reporter`, `organizer`, `cli`, `__main__`, `__init__`), invoked via `main.py`, `python -m file_organizer`, or the `file-organizer` console script. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design and flowchart.
+All web uploads are strictly confined to per-user, per-job workspaces under `instance/workspaces/`. The app defends against CSRF, SQL injection (parameterized SQLAlchemy ORM), XSS (Jinja2 autoescaping + CSP), open redirects, cross-user IDOR (`403`), admin privilege escalation, brute-force logins (5-attempt lockout), filename traversal, ZIP slip (POSIX and backslash), ZIP symlinks, encrypted/nested ZIPs, and compression-ratio ZIP bombs. No secrets or default admin passwords are hardcoded.
 
-## 5. Verification Highlights
+## 5. Conclusion
 
-Executed on **Windows with Python 3.14.6**:
-- `pytest -q --cov=file_organizer --cov-branch`: **93 passed, 0 failed** (`3.21s`)
-- **Line coverage:** `90.29%` (`800 / 886` statements)
-- **Branch coverage:** `87.05%` (`195 / 224` branches)
-- **Combined (`coverage.py`):** `89.64%`
-- `ruff check src tests main.py`: **All checks passed**
-- `mypy src/file_organizer main.py` (strict): **Success: no issues found in 12 source files**
-- `python -m compileall -q src tests main.py`: **Exit code 0**
-- Verified real CLI dry-run, normal non-recursive run (5 moved, 3 unrelated preserved), and recursive run with duplicate filename renaming (`sunset_beach.jpg` -> `sunset_beach_1.jpg`, 7 moved, 4 unrelated preserved).
-
-## 6. Conclusion
-
-Smart File Organizer Pro fulfills the CodeAlpha Task 3 core automation requirement completely and extends it with production-grade safety, observability, filtering, testing, and documentation suitable for real-world local use.
+Smart File Organizer Pro satisfies both the official CodeAlpha Task 3 automation assignment and full-stack web engineering standards, with verified backend logic, migrations, security controls, and documentation. Only live visual browser walkthrough (when Chrome remote debugging is enabled), demo video recording, and final Git commit/push approval remain.

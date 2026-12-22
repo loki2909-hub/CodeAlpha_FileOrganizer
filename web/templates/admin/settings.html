@@ -1,0 +1,51 @@
+{% extends "components/shell_admin.html" %}
+{% block title %}System Settings — Admin{% endblock %}
+{% block page_heading %}System Settings &amp; Policies{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4" style="max-width:780px;">
+  <h2 class="h6 fw-semibold text-white mb-1">Upload, Archive &amp; Retention Policies</h2>
+  <p class="small text-secondary mb-4">Changes apply immediately across all user workspaces and are recorded in the admin audit log.</p>
+
+  <form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        {{ form.max_file_size_mb.label(class="form-label") }}
+        {{ form.max_file_size_mb(class="form-control") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.max_job_size_mb.label(class="form-label") }}
+        {{ form.max_job_size_mb(class="form-control") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.max_files_per_job.label(class="form-label") }}
+        {{ form.max_files_per_job(class="form-control") }}
+      </div>
+    </div>
+    <div class="mb-3">
+      {{ form.allowed_extensions.label(class="form-label") }}
+      {{ form.allowed_extensions(class="form-control font-mono") }}
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        {{ form.zip_max_entries.label(class="form-label") }}
+        {{ form.zip_max_entries(class="form-control") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.zip_max_uncompressed_mb.label(class="form-label") }}
+        {{ form.zip_max_uncompressed_mb(class="form-control") }}
+      </div>
+      <div class="col-md-4">
+        {{ form.zip_max_ratio.label(class="form-label") }}
+        {{ form.zip_max_ratio(class="form-control") }}
+      </div>
+    </div>
+    <div class="mb-4" style="max-width:260px;">
+      {{ form.retention_hours.label(class="form-label") }}
+      {{ form.retention_hours(class="form-control") }}
+    </div>
+    <button type="submit" class="btn btn-admin-gradient px-4">Save System Settings</button>
+  </form>
+</div>
+{% endblock %}

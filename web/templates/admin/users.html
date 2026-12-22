@@ -1,0 +1,75 @@
+{% extends "components/shell_admin.html" %}
+{% from "components/macros.html" import status_badge, render_pagination %}
+{% block title %}Manage Users — {{ app_name }}{% endblock %}
+{% block page_heading %}User Management{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h6 fw-semibold text-white mb-0">Registered Accounts ({{ users_page.total }})</h2>
+    <form method="GET" class="d-flex gap-2 flex-wrap">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search name, email, username..." style="width:230px;">
+      <select name="role" class="form-select form-select-sm" style="width:120px;">
+        <option value="">All Roles</option>
+        <option value="user" {% if role_filter == 'user' %}selected{% endif %}>User</option>
+        <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+      </select>
+      <button type="submit" class="btn btn-glass btn-sm">Filter</button>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-dark-glass">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in users_page.items %}
+          <tr>
+            <td>
+              <div class="fw-medium text-white">{{ account.full_name }}</div>
+              <div class="small text-secondary">@{{ account.username }}</div>
+            </td>
+            <td class="small">{{ account.email }}</td>
+            <td><span class="status-badge {% if account.is_admin %}badge-warning{% else %}badge-purple{% endif %}">{{ account.role|title }}</span></td>
+            <td>
+              {% if account.is_suspended %}{{ status_badge('suspended') }}
+              {% elif not account.is_active %}{{ status_badge('inactive') }}
+              {% else %}{{ status_badge('active') }}{% endif %}
+            </td>
+            <td class="small text-secondary">{{ account.created_at.strftime('%Y-%m-%d') }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('admin.user_detail', user_id=account.id) }}" class="btn btn-glass btn-sm me-1">View</a>
+              {% if account.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin.toggle_active', user_id=account.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-glass btn-sm me-1">{{ 'Deactivate' if account.is_active else 'Activate' }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.toggle_suspend', user_id=account.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-glass btn-sm text-warning me-1">{{ 'Unsuspend' if account.is_suspended else 'Suspend' }}</button>
+                </form>
+                {% if not account.is_admin %}
+                  <form method="POST" action="{{ url_for('admin.delete_user', user_id=account.id) }}" class="d-inline"
+                        data-confirm="Safely delete @{{ account.username }} and all their job workspaces?" data-confirm-title="Delete User Account">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(users_page, 'admin.users', {'q': search, 'role': role_filter}) }}
+</div>
+{% endblock %}

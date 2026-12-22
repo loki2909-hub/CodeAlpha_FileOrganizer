@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Create Account — {{ app_name }}{% endblock %}
+{% block layout %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card" style="max-width:500px;">
+    <div class="text-center mb-4">
+      <a href="{{ url_for('main.index') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none mb-3">
+        <span class="brand-mark"><i data-lucide="folder-kanban" style="width:20px;height:20px;"></i></span>
+        <span class="fw-bold text-white fs-5">FileOrganizer Pro</span>
+      </a>
+      <h1 class="h4 fw-bold text-white mb-1">Create your workspace account</h1>
+      <p class="small text-secondary mb-0">Start automating JPG/JPEG organization in seconds</p>
+    </div>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.full_name.label(class="form-label") }}
+        {{ form.full_name(class="form-control", placeholder="Jane Doe") }}
+        {% for err in form.full_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          {{ form.username.label(class="form-label") }}
+          {{ form.username(class="form-control", placeholder="janedoe", autocomplete="username") }}
+          {% for err in form.username.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.email.label(class="form-label") }}
+          {{ form.email(class="form-control", placeholder="jane@example.com", autocomplete="email") }}
+          {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          {{ form.password.label(class="form-label") }}
+          {{ form.password(class="form-control", placeholder="Min 8 characters", autocomplete="new-password") }}
+          {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.confirm_password.label(class="form-label") }}
+          {{ form.confirm_password(class="form-control", placeholder="Repeat password", autocomplete="new-password") }}
+          {% for err in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-gradient w-100 py-2">Create Account</button>
+    </form>
+
+    <div class="text-center small text-secondary mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

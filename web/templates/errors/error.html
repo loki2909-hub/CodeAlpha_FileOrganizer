@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status_code }} — {{ app_name }}{% endblock %}
+{% block layout %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card text-center">
+    <div class="display-3 fw-bold text-gradient mb-2">{{ status_code }}</div>
+    <h1 class="h4 fw-semibold text-white mb-2">{{ title }}</h1>
+    <p class="text-secondary mb-4">{{ message }}</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+      <a href="{{ url_for('main.index') }}" class="btn btn-gradient">Back to Home</a>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('admin.dashboard' if current_user.is_admin else 'dashboard.index') }}" class="btn btn-glass">Go to Dashboard</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -4,16 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smart-file-organizer-pro"
-version = "1.0.0"
-description = "Production-quality Python automation utility to safely detect and organize JPG/JPEG image files."
+version = "2.0.0"
+description = "Production-quality Python CLI and full-stack Flask web application to safely detect and organize JPG/JPEG image files."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "CodeAlpha Intern" }]
-keywords = ["file-organizer", "automation", "jpg", "cli", "codealpha"]
+keywords = ["file-organizer", "automation", "jpg", "cli", "flask", "codealpha"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
+    "Environment :: Web Environment",
+    "Framework :: Flask",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -37,17 +39,19 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 markers = [
     "unit: fast isolated unit tests",
     "integration: end-to-end organizer and CLI tests",
+    "web: Flask web application tests",
+    "security: security and access control tests",
 ]
 
 [tool.coverage.run]
-source = ["src/file_organizer"]
+source = ["src/file_organizer", "web"]
 branch = true
-omit = ["tests/*"]
+omit = ["tests/*", "migrations/*"]
 
 [tool.coverage.report]
 show_missing = true
@@ -61,7 +65,8 @@ exclude_lines = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "web", "tests"]
+exclude = ["migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "RUF"]
@@ -76,3 +81,24 @@ warn_return_any = true
 disallow_untyped_defs = true
 no_implicit_optional = true
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = [
+    "flask_login.*",
+    "flask_wtf.*",
+    "flask_migrate.*",
+    "flask_sqlalchemy.*",
+    "wtforms.*",
+    "dotenv.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+    "web.forms",
+    "web.models.*",
+    "web",
+]
+disallow_subclassing_any = false
+disallow_untyped_decorators = false
+warn_unused_ignores = false

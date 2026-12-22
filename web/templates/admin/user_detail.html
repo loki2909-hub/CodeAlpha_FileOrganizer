@@ -1,0 +1,68 @@
+{% extends "components/shell_admin.html" %}
+{% from "components/macros.html" import status_badge %}
+{% block title %}User @{{ account.username }} — Admin{% endblock %}
+{% block page_heading %}User Detail • @{{ account.username }}{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <h2 class="h5 fw-bold text-white mb-1">{{ account.full_name }}</h2>
+      <div class="small text-secondary mb-2">@{{ account.username }} • {{ account.email }} • Role: <strong>{{ account.role|upper }}</strong></div>
+      <div class="small text-muted">
+        Joined: {{ account.created_at.strftime('%Y-%m-%d %H:%M') }} •
+        Last login: {{ account.last_login.strftime('%Y-%m-%d %H:%M') if account.last_login else 'Never' }}
+      </div>
+    </div>
+    <div>
+      {% if account.is_suspended %}{{ status_badge('suspended') }}
+      {% elif not account.is_active %}{{ status_badge('inactive') }}
+      {% else %}{{ status_badge('active') }}{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="glass-card p-4 h-100">
+      <h3 class="h6 fw-semibold text-white mb-3">Organization Jobs</h3>
+      {% if jobs %}
+        <div class="table-responsive">
+          <table class="table table-dark-glass">
+            <thead><tr><th>Job ID</th><th>Date</th><th>Moved</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for job in jobs %}
+                <tr>
+                  <td><a href="{{ url_for('admin.job_detail', job_uuid=job.job_uuid) }}" class="font-mono small">{{ job.job_uuid[:8] }}</a></td>
+                  <td class="small text-secondary">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                  <td>{{ job.files_moved }}</td>
+                  <td>{{ status_badge(job.status) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state py-4">No jobs for this user.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="glass-card p-4 h-100">
+      <h3 class="h6 fw-semibold text-white mb-3">Recent Activity</h3>
+      {% if activities %}
+        <div class="d-flex flex-column gap-2">
+          {% for act in activities %}
+            <div class="small border-bottom pb-2" style="border-color: var(--border-subtle) !important;">
+              <div class="text-white">{{ act.description }}</div>
+              <div class="text-muted" style="font-size:0.72rem;">{{ act.created_at.strftime('%Y-%m-%d %H:%M') }} • {{ act.action }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state py-4">No activity recorded.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

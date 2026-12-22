@@ -81,9 +81,7 @@ def normalize_report_formats(formats: tuple[str, ...] | list[str]) -> tuple[str,
         cleaned = raw.strip().lower()
         if cleaned not in VALID_REPORT_FORMATS:
             valid = ", ".join(sorted(VALID_REPORT_FORMATS))
-            raise ConfigurationError(
-                f"Unsupported report format: {raw!r}. Choose from: {valid}."
-            )
+            raise ConfigurationError(f"Unsupported report format: {raw!r}. Choose from: {valid}.")
         if cleaned not in seen:
             seen.add(cleaned)
             normalized.append(cleaned)

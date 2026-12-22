@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Automated JPG File Organization{% endblock %}
+{% block layout %}
+<nav class="navbar navbar-expand-md glass-navbar sticky-top py-3">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2 text-white fw-bold" href="{{ url_for('main.index') }}">
+      <span class="brand-mark"><i data-lucide="folder-kanban" style="width:20px;height:20px;"></i></span>
+      <span>Smart File Organizer <span class="text-gradient">Pro</span></span>
+    </a>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-glass btn-sm px-3">User Login</a>
+      <a href="{{ url_for('admin.login') }}" class="btn btn-glass btn-sm px-3 text-warning">Admin Portal</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-gradient btn-sm px-3">Get Started</a>
+    </div>
+  </div>
+</nav>
+
+<section class="container py-5 my-md-4">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-7">
+      <span class="status-badge badge-purple mb-3">
+        <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+        CodeAlpha Task 3 • CLI + Full-Stack Web Platform
+      </span>
+      <h1 class="hero-title text-white mb-4">
+        Organize JPG libraries with <span class="text-gradient">zero overwrites</span> and full audit clarity.
+      </h1>
+      <p class="lead text-secondary mb-4" style="max-width:600px;">
+        Upload images or ZIP archives into isolated workspaces, preview every rename safely with dry-run mode, filter by size or date, and download organized archives alongside TXT, CSV, and JSON reports.
+      </p>
+      <div class="d-flex gap-3 flex-wrap mb-4">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-gradient btn-lg d-inline-flex align-items-center gap-2">
+          <i data-lucide="arrow-right-circle" style="width:19px;height:19px;"></i>
+          Create Free Account
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-glass btn-lg">Sign In</a>
+      </div>
+      <div class="d-flex gap-4 text-secondary small flex-wrap">
+        <span class="d-inline-flex align-items-center gap-1"><i data-lucide="shield-check" style="width:15px;height:15px;color:#34d399;"></i> Isolated Workspaces</span>
+        <span class="d-inline-flex align-items-center gap-1"><i data-lucide="copy-check" style="width:15px;height:15px;color:#38bdf8;"></i> Collision-Safe Engine</span>
+        <span class="d-inline-flex align-items-center gap-1"><i data-lucide="file-spreadsheet" style="width:15px;height:15px;color:#a78bfa;"></i> TXT / CSV / JSON Reports</span>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="glass-card p-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <span class="small fw-semibold text-white">Security & Platform Snapshot</span>
+          <span class="status-badge badge-success">v{{ app_version }}</span>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:rgba(10,16,30,0.7);border:1px solid var(--border-subtle);">
+              <div class="kpi-value text-gradient">{{ total_jobs }}</div>
+              <div class="kpi-label">Completed Jobs</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3" style="background:rgba(10,16,30,0.7);border:1px solid var(--border-subtle);">
+              <div class="kpi-value">{{ total_users }}</div>
+              <div class="kpi-label">Active Users</div>
+            </div>
+          </div>
+        </div>
+        <div class="p-3 rounded-3 font-mono small text-secondary" style="background:rgba(7,11,20,0.9);border:1px solid var(--border-subtle);">
+          <div class="text-info mb-1">$ python main.py --source input --destination output --dry-run</div>
+          <div class="text-success">&#10003; Reused directly by the Flask web engine</div>
+          <div class="text-muted">&#10003; Zero server path exposure</div>
+          <div class="text-muted">&#10003; CSRF, scrypt &amp; ZIP-bomb hardened</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container pb-5">
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="glass-card glass-card-interactive p-4 h-100">
+        <div class="kpi-icon kpi-indigo mb-3"><i data-lucide="upload-cloud" style="width:20px;height:20px;"></i></div>
+        <h2 class="h6 fw-semibold text-white">Safe Upload & ZIP Shield</h2>
+        <p class="small text-secondary mb-0">Drag-and-drop multiple files or ZIP archives with strict traversal, symlink, compression-ratio, and file-size enforcement.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-card glass-card-interactive p-4 h-100">
+        <div class="kpi-icon kpi-sky mb-3"><i data-lucide="cpu" style="width:20px;height:20px;"></i></div>
+        <h2 class="h6 fw-semibold text-white">Real CLI Engine Integration</h2>
+        <p class="small text-secondary mb-0">Powered by the exact tested Python CLI organizer — supporting dry-run preview, duplicate renaming, and size/date filters.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-card glass-card-interactive p-4 h-100">
+        <div class="kpi-icon kpi-emerald mb-3"><i data-lucide="lock" style="width:20px;height:20px;"></i></div>
+        <h2 class="h6 fw-semibold text-white">Dual User & Admin Portals</h2>
+        <p class="small text-secondary mb-0">Separate authenticated portals with server-side RBAC, lockout protection, analytics dashboards, and immutable audit logs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="container py-4 border-top text-center small text-secondary" style="border-color: var(--border-subtle) !important;">
+  &copy; 2026 Smart File Organizer Pro • CodeAlpha Python Programming Internship (Task 3)
+</footer>
+{% endblock %}

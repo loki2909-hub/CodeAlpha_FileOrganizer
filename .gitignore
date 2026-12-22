@@ -45,3 +45,10 @@ desktop.ini
 .env.*
 *.pem
 *.key
+.secret_key
+
+# Web runtime database & isolated per-user workspaces
+instance/
+*.db
+*.sqlite
+*.sqlite3

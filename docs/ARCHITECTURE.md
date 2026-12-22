@@ -1,92 +1,58 @@
-# Architecture — Smart File Organizer Pro
+# Architecture — Smart File Organizer Pro (CLI + Web)
 
-## 1. Design Philosophy
+## 1. High-Level Dual-Interface Architecture
 
-Smart File Organizer Pro follows a modular, layered architecture using only the **Python Standard Library** at runtime (`pathlib`, `os`, `shutil`, `argparse`, `logging`, `csv`, `json`, `dataclasses`, `enum`, `datetime`).
+Smart File Organizer Pro uses a **single shared automation engine** (`src/file_organizer/`) exposed through two independent interfaces:
 
-Key principles:
-- **Separation of concerns**: Business logic (`organizer`, `scanner`, `filters`, `mover`) is completely decoupled from CLI presentation (`cli`) and reporting (`reporter`).
-- **Safety by default**: Dry-run never touches disk; real moves never overwrite existing files; destination trees nested inside source are automatically excluded; directory symlinks are not followed recursively by default.
-- **Zero hidden failures**: Individual file errors are logged, captured in `FileOperationRecord` entries, written to reports, and reflected via non-zero exit codes.
-- **Privacy hygiene**: User home directory prefixes are redacted (`~`) in logs and generated reports.
-
-## 2. Module Map
-
-```text
-src/file_organizer/
-├── exceptions.py   Custom exception hierarchy with mapped CLI exit codes
-├── config.py       Frozen dataclasses, Enums, path/size/date parsers & redaction
-├── filters.py      Extension, byte-size, and modification-date filter engine
-├── scanner.py      Safe os.scandir traversal with symlink & cycle guards
-├── mover.py        Atomic hard-link + O_EXCL copy fallback & rollback engine
-├── logger.py       Console (optional ANSI color) & RotatingFileHandler setup
-├── reporter.py     Human-readable summary formatter & TXT/CSV/JSON writers
-├── organizer.py    Context-managed orchestrator uniting the full pipeline
-├── cli.py          Argparse CLI, banner, progress callback & exit-code mapping
-├── __main__.py     Enables `python -m file_organizer`
-└── __init__.py     Public package API exports
-```
-
-## 3. Execution Pipeline
+1. **CLI Utility (`main.py`):** Zero external dependencies (Python stdlib only). Organizes local directories directly.
+2. **Full-Stack Web Platform (`web_app.py` / `web/`):** Flask 3.1 + SQLAlchemy 2.1 + Flask-Login + Flask-WTF + Flask-Migrate. Accepts browser uploads into isolated per-user, per-job workspaces and delegates scanning, filtering, duplicate-safe moving, and TXT/CSV/JSON report generation directly to `FileOrganizer` and `OrganizerConfig`.
 
 ```mermaid
 flowchart TD
-    A["CLI (cli.py / main.py)"] --> B["Parse & Validate OrganizerConfig"]
-    B --> C["FileOrganizer Context Manager"]
-    C --> D["Validate Source (DirectoryScanner)"]
-    D --> E["Validate / Create Destination (SafeFileMover)"]
-    E --> F["Iterate Entries via os.scandir"]
-    F --> G{"Symlink or Error?"}
-    G -->|Yes| H["Track Skip or Failed Record"]
-    G -->|No| I["Evaluate FileFilter (ext, size, mtime)"]
-    I -->|Excluded| H
-    I -->|Accepted| J{"Dry-Run Mode?"}
-    J -->|Yes| K["Reserve Unique Name in Memory"]
-    J -->|No| L["Atomic Move: os.link+unlink or O_EXCL copy+verify+unlink"]
-    K --> M["Append FileOperationRecord & Update Summary"]
-    L --> M
-    H --> N{"More Entries?"}
-    M --> N
-    N -->|Yes| F
-    N -->|No| O["Generate TXT / CSV / JSON Reports"]
-    O --> P["Close Log Handlers & Return Exit Code"]
+    U["Browser User / Admin"] --> W["Flask Blueprints (web/routes/*)"]
+    C["Terminal User"] --> CLI["CLI (main.py / file_organizer.cli)"]
+    W --> D["Auth & RBAC Decorators + CSRF"]
+    D --> S["Web Services (auth, upload, organization, report, analytics, settings)"]
+    S --> WS["Isolated Workspace: instance/workspaces/user_id/job_uuid/"]
+    S --> DB[("SQLite + Alembic Migrations")]
+    S --> ENG["Shared Engine: FileOrganizer (src/file_organizer/)"]
+    CLI --> ENG
 ```
 
-## 4. Safe File Movement Strategy
+## 2. Database Schema (SQLAlchemy 2.x + Alembic)
 
-`SafeFileMover` guarantees no file is ever silently overwritten or lost:
+Initial migration: `migrations/versions/4d6a68e0f3ea_initial_schema_for_users_jobs_files_.py`.
 
-1. **Unique name resolution**: Checks both in-memory `_reserved_names` (case-normalized on Windows) and existing destination entries. Conflicts produce `<stem>_1<suffix>`, `<stem>_2<suffix>`, etc., preserving original extension casing.
-2. **Primary fast path (`os.link` + `unlink`)**:
-   - Hard-linking fails atomically with `FileExistsError` if a concurrent process creates the target first (preventing TOCTOU overwrites).
-   - Preserves contents and metadata without duplicating disk I/O.
-   - If `source.unlink()` fails (for example, a file locked on Windows), the new hard-link is rolled back immediately so no duplicate remains.
-3. **Cross-device / fallback path (`O_EXCL` copy + verify + `unlink`)**:
-   - Triggered when `os.link` returns `EXDEV`, `EPERM`, `ENOSYS`, `ENOTSUP`, or Windows equivalents.
-   - Checks free space via `shutil.disk_usage()` before writing.
-   - Opens target with `os.O_CREAT | os.O_EXCL` to guarantee no overwrite.
-   - Streams bytes with `shutil.copyfileobj()`, copies metadata with `shutil.copystat()`, verifies copied byte size, and only then removes the source file.
-   - Any failure triggers rollback cleanup of the partial destination file.
+SQLite foreign keys are enforced on every connection via `PRAGMA foreign_keys=ON`.
 
-## 5. Exception Hierarchy & Exit Codes
+| Table | Key Columns | Relationships & Constraints |
+| --- | --- | --- |
+| `users` | `id`, `full_name`, `username` (UQ, idx), `email` (UQ, idx), `password_hash`, `role` (`user`/`admin`, check), `is_active`, `is_suspended`, `failed_login_attempts`, `locked_until`, `created_at`, `updated_at`, `last_login` | Parent of `organization_jobs`, `activity_logs`, `password_reset_tokens` |
+| `password_reset_tokens` | `id`, `user_id` (FK CASCADE), `token_hash` (UQ, SHA-256), `expires_at`, `used_at`, `created_at` | Single-use expiring tokens; plaintext never persisted |
+| `organization_jobs` | `id`, `user_id` (FK CASCADE), `job_uuid` (UQ), `status` (check), `mode`, `recursive`, `verbose`, `extensions`, `min_size`, `max_size`, `modified_after`, `modified_before`, `files_uploaded`, `files_scanned`, `files_detected`, `files_moved`, `files_skipped`, `files_failed`, `duplicate_conflicts`, `total_bytes`, `duration`, `error_message`, `report_{txt,csv,json}_name`, `output_zip_name`, `created_at`, `completed_at` | Indexed on `user_id`, `job_uuid`, `status`, `created_at` |
+| `file_records` | `id`, `job_id` (FK CASCADE), `original_name`, `stored_name`, `destination_name`, `file_extension`, `file_size`, `status`, `renamed_for_duplicate`, `error_message`, `created_at` | Per-file audit trail for each job |
+| `activity_logs` | `id`, `user_id` (FK CASCADE), `action`, `description`, `ip_address`, `created_at` | User activity history |
+| `admin_audit_logs` | `id`, `admin_id` (FK SET NULL), `action`, `target_user_id`, `details`, `ip_address`, `created_at` | Immutable admin security events |
+| `system_settings` | `id`, `key` (UQ), `value`, `description`, `updated_by_id` (FK SET NULL), `updated_at` | Live admin-configurable limits & retention |
 
-| Exception | Base | Exit Code | Cause |
-| --- | --- | --- | --- |
-| `FileOrganizerError` | `Exception` | `1` | Generic application error |
-| `InsufficientStorageError` | `FileOrganizerError` | `1` | Free disk space < required file size |
-| `FileMoveError` | `FileOrganizerError` | `1` | Size mismatch or unexpected move failure |
-| `ConfigurationError` | `FileOrganizerError` | `2` | Invalid flags, sizes, dates, extensions |
-| `InvalidPathError` | `FileOrganizerError` | `2` | Empty/null path or source is not a dir |
-| `SourceNotFoundError` | `InvalidPathError` | `2` | Source directory does not exist |
-| `PathSafetyError` | `InvalidPathError` | `2` | Source equals destination or self-move |
-| `DestinationError` | `FileOrganizerError` | `3` | Destination is a file or mkdir failed |
-| `PermissionDeniedError` | `FileOrganizerError` | `3` | Read/write access denied |
-| Partial runtime failure | — | `1` | One or more individual files failed |
-| `KeyboardInterrupt` | — | `130` | Cancelled by user |
+## 3. Security Architecture
 
-## 6. Traversal & Recursion Guards
+- **Portal & Role Separation:**
+  - `/auth/register` hardcodes `role="user"`.
+  - `/auth/login` rejects admin accounts (`session["auth_portal"] = "user"`).
+  - `/admin/login` enforces `user.role == "admin"` (`session["auth_portal"] = "admin"`).
+  - `@admin_required` verifies authentication, active/non-suspended status, `role == "admin"`, and `auth_portal == "admin"` server-side.
+- **No Arbitrary Server Paths:** Every web job operates strictly within `instance/workspaces/<user_id>/<job_uuid>/{uploads,output,reports,logs}`. Path containment is checked with `os.path.normcase()` prefix matching before every write and download.
+- **Upload & ZIP Defenses (`upload_service.py`):**
+  - Filename sanitization removes directory components, null bytes, and Windows-illegal chars while preserving safe Unicode and spaces.
+  - Rejects disallowed extensions, per-file/per-job size overruns, and file-count overruns.
+  - ZIP extraction rejects `..` and backslash traversal, absolute/drive paths, symlink members (`S_IFLNK`), encrypted archives, nested ZIPs, and compression-ratio bombs (> 50:1 by default).
+- **Auth & Transport Hardening:** `scrypt` password hashing, 5-attempt lockout cooldown, global `Flask-WTF` CSRF protection, `HttpOnly`/`SameSite=Lax` cookies, optional `Secure` cookies, open-redirect prevention on `next`, and CSP/`nosniff`/`DENY` headers.
+- **Privacy:** Logs and reports redact the user's home directory (`~`). Admins cannot view user password hashes or reset tokens in any UI route.
 
-- Uses `os.scandir()` with `follow_symlinks=False` by default.
-- Excludes the destination directory subtree automatically when destination is nested inside source (e.g., `photos/` -> `photos/organized/`).
-- Tracks visited directory keys `(st_dev, st_ino)` to avoid infinite loops when `--follow-symlinks` is explicitly enabled.
-- Tracks seen file keys `(st_dev, st_ino)` so the same file is never processed twice.
+## 4. Module Map
+
+- `src/file_organizer/` — `exceptions.py`, `config.py`, `filters.py`, `scanner.py`, `mover.py`, `logger.py`, `reporter.py`, `organizer.py`, `cli.py`, `__main__.py`, `__init__.py`.
+- `web/` — `__init__.py`, `config.py`, `extensions.py`, `decorators.py`, `forms.py`, `models/{user,job,audit}.py`, `services/{auth,upload,organization,report,analytics,settings}_service.py`, `routes/{main,auth,dashboard,organizer,profile,admin}.py`.
+- `web/templates/` — Dark glassmorphic Jinja2 templates + reusable sidebar/macros/modals/error pages.
+- `web/static/` — `css/app.css` and `js/app.js` (drag-drop XHR progress uploader, confirmation dialogs, toasts, responsive sidebar).

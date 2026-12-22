@@ -1,0 +1,40 @@
+{% extends "components/shell_admin.html" %}
+{% from "components/macros.html" import status_badge %}
+{% block title %}Job {{ job.job_uuid[:8] }} — Admin{% endblock %}
+{% block page_heading %}Inspect Job • {{ job.job_uuid[:8] }}{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="font-mono h6 text-white mb-1">{{ job.job_uuid }}</div>
+      <div class="small text-secondary">Owner: @{{ job.user.username }} ({{ job.user.email }}) • Mode: {{ job.mode }} • Extensions: <code>{{ job.extensions }}</code></div>
+    </div>
+    {{ status_badge(job.status) }}
+  </div>
+  {% if job.error_message %}
+    <div class="alert alert-danger mt-3 mb-0 small">{{ job.error_message }}</div>
+  {% endif %}
+</div>
+
+<div class="glass-card p-4">
+  <h2 class="h6 fw-semibold text-white mb-3">File Records ({{ records|length }})</h2>
+  <div class="table-responsive">
+    <table class="table table-dark-glass">
+      <thead><tr><th>Original</th><th>Destination</th><th>Ext</th><th>Size</th><th>Status</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td class="text-white">{{ rec.original_name }}</td>
+            <td class="font-mono small text-info">{{ rec.destination_name or '-' }}</td>
+            <td class="small">{{ rec.file_extension }}</td>
+            <td class="small">{{ rec.file_size|human_bytes }}</td>
+            <td>{{ status_badge(rec.status) }}</td>
+            <td class="small text-secondary">{{ rec.error_message or '-' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

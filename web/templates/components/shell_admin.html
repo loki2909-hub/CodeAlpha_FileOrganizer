@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block layout %}
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="app-shell">
+  <aside class="app-sidebar" id="appSidebar">
+    <a href="{{ url_for('admin.dashboard') }}" class="d-flex align-items-center gap-2 mb-4 px-2 text-decoration-none">
+      <span class="brand-mark brand-mark-admin"><i data-lucide="shield-check" style="width:20px;height:20px;"></i></span>
+      <div class="lh-sm">
+        <div class="fw-bold text-white" style="font-size:0.95rem;">Admin Portal</div>
+        <div class="text-warning" style="font-size:0.7rem;">FileOrganizer Pro</div>
+      </div>
+    </a>
+
+    <div class="sidebar-section-label">Administration</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link sidebar-link-admin {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+      <i data-lucide="activity" style="width:18px;height:18px;"></i>
+      <span>Overview</span>
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="sidebar-link sidebar-link-admin {% if request.endpoint in ('admin.users', 'admin.user_detail') %}active{% endif %}">
+      <i data-lucide="users" style="width:18px;height:18px;"></i>
+      <span>Users</span>
+    </a>
+    <a href="{{ url_for('admin.jobs') }}" class="sidebar-link sidebar-link-admin {% if request.endpoint in ('admin.jobs', 'admin.job_detail') %}active{% endif %}">
+      <i data-lucide="layers" style="width:18px;height:18px;"></i>
+      <span>Jobs Monitor</span>
+    </a>
+    <a href="{{ url_for('admin.audit_logs') }}" class="sidebar-link sidebar-link-admin {% if request.endpoint == 'admin.audit_logs' %}active{% endif %}">
+      <i data-lucide="scroll-text" style="width:18px;height:18px;"></i>
+      <span>Audit Logs</span>
+    </a>
+    <a href="{{ url_for('admin.settings') }}" class="sidebar-link sidebar-link-admin {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+      <i data-lucide="sliders-horizontal" style="width:18px;height:18px;"></i>
+      <span>System Settings</span>
+    </a>
+
+    <div class="mt-auto pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+      <div class="px-2 mb-3">
+        <div class="small fw-semibold text-white">{{ current_user.full_name }}</div>
+        <div class="text-warning" style="font-size:0.72rem;">Administrator • @{{ current_user.username }}</div>
+      </div>
+      <form method="POST" action="{{ url_for('admin.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-glass btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+          <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+          Sign Out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn btn-glass btn-sm d-lg-none" id="sidebarToggle" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="h6 mb-0 fw-semibold text-white">{% block page_heading %}Admin Overview{% endblock %}</h1>
+      </div>
+      <span class="status-badge badge-warning">
+        <i data-lucide="shield" style="width:13px;height:13px;"></i>
+        Admin Session
+      </span>
+    </header>
+    <main class="app-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

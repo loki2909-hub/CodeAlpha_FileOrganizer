@@ -16,10 +16,10 @@ BACKUP_COUNT: Final[int] = 5
 LOGGER_NAME: Final[str] = "file_organizer"
 
 _COLORS: Final[dict[int, str]] = {
-    logging.DEBUG: "\033[36m",     # Cyan
-    logging.INFO: "\033[32m",      # Green
-    logging.WARNING: "\033[33m",   # Yellow
-    logging.ERROR: "\033[31m",     # Red
+    logging.DEBUG: "\033[36m",  # Cyan
+    logging.INFO: "\033[32m",  # Green
+    logging.WARNING: "\033[33m",  # Yellow
+    logging.ERROR: "\033[31m",  # Red
     logging.CRITICAL: "\033[1;31m",  # Bold Red
 }
 _RESET: Final[str] = "\033[0m"

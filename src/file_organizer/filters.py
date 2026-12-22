@@ -56,8 +56,7 @@ class FileFilter:
                 matched_extension=True,
                 accepted=False,
                 reason=(
-                    f"Size {format_bytes(file_size)} below minimum "
-                    f"{format_bytes(self.min_size)}"
+                    f"Size {format_bytes(file_size)} below minimum {format_bytes(self.min_size)}"
                 ),
             )
         if self.max_size is not None and file_size > self.max_size:
@@ -65,8 +64,7 @@ class FileFilter:
                 matched_extension=True,
                 accepted=False,
                 reason=(
-                    f"Size {format_bytes(file_size)} exceeds maximum "
-                    f"{format_bytes(self.max_size)}"
+                    f"Size {format_bytes(file_size)} exceeds maximum {format_bytes(self.max_size)}"
                 ),
             )
 
